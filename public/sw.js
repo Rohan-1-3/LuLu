@@ -1,9 +1,9 @@
-const VERSION = 'lulu-shell-v3';
+const VERSION = 'lulu-shell-v4';
 const RUNTIME = 'lulu-runtime-v1';
 const OCR = 'lulu-ocr-v1';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'journal.js', 'db.js', 'places.js',
-  'ai.js', 'ai.worker.js', 'ocr.js', 'receipt.js', 'voice.js', 'speech.js',
+  'ai.js', 'ai.worker.js?v=2', 'ocr.js', 'receipt.js', 'voice.js', 'speech.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'manifest.webmanifest', 'privacy.html', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-180.png',
 ];
 const TESSERACT = [
@@ -36,10 +36,12 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   const local = url.origin === location.origin;
+  const modelRuntime = local && url.pathname.startsWith('/api/models/v1/') &&
+    /\.(?:js|mjs|wasm)$/.test(url.pathname);
   if (request.method !== 'GET' || request.headers.has('range') ||
       (!local && url.hostname !== 'cdn.jsdelivr.net' && url.hostname !== 'unpkg.com') ||
-      (local && url.pathname.startsWith('/api/'))) return;
-  const cacheName = !local ? RUNTIME : url.pathname.includes('/vendor/tesseract/') ? OCR : VERSION;
+      (local && url.pathname.startsWith('/api/') && !modelRuntime)) return;
+  const cacheName = !local || modelRuntime ? RUNTIME : url.pathname.includes('/vendor/tesseract/') ? OCR : VERSION;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     const cached = await cache.match(request);

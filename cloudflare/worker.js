@@ -1,3 +1,5 @@
+import { modelAsset } from './models.js';
+
 const json = (data, status = 200) => Response.json(data, {
   status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
 });
@@ -35,6 +37,7 @@ async function readLocation(request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/models/')) return modelAsset(request, url.pathname);
     if (url.pathname === '/api/health' && request.method === 'GET') return json({ ok: true });
     if (url.pathname === '/api/places/status' && request.method === 'GET') return json({ enabled: Boolean(env.GOOGLE_PLACES_KEY && env.PLACES_ACCESS_CODE) });
     if (url.pathname !== '/api/places/nearby') {

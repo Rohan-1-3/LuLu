@@ -83,3 +83,40 @@ test('nearby forwards approximate coordinates, restricts the field mask, and doe
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
   assert.deepEqual(await response.json(), { places: [{ id: 'place-id', name: 'Café', attributions: [] }] });
 });
+
+const modelPath = '/api/models/v1/';
+const clip = 'Xenova/clip-vit-base-patch32/resolve/6b7c523703ae26e39be4b03774966f8571c7f523/';
+
+test('model delivery allows only pinned files and does not forward client data', async (t) => {
+  const upstream = t.mock.method(globalThis, 'fetch', async (target, init) => {
+    assert.equal(target, 'https://huggingface.co/' + clip + 'onnx/model_quantized.onnx');
+    assert.deepEqual(init.headers, { 'Accept-Encoding': 'identity' });
+    return new Response(new Uint8Array([0, 1, 2]), {
+      headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': '3', 'Set-Cookie': 'ignore=this' },
+    });
+  });
+  const request = new Request(url + modelPath + clip + 'onnx/model_quantized.onnx?ignore=true', {
+    headers: { Cookie: 'journal=private', Authorization: 'Bearer private', Origin: 'https://elsewhere.example' },
+  });
+  const reply = await worker.fetch(request, env);
+  assert.equal(reply.status, 200);
+  assert.equal(reply.headers.get('Content-Type'), 'application/octet-stream');
+  assert.equal(reply.headers.get('Content-Length'), '3');
+  assert.equal(reply.headers.get('Set-Cookie'), null);
+  assert.match(reply.headers.get('Cache-Control'), /immutable/);
+  assert.deepEqual([...new Uint8Array(await reply.arrayBuffer())], [0, 1, 2]);
+  for (const path of ['Xenova/unknown/resolve', clip.replace(/resolve\/[^/]+/, 'resolve/main') + 'config.json', clip + 'onnx/unpinned.onnx']) {
+    assert.equal((await worker.fetch(new Request(url + modelPath + path), env)).status, 404);
+  }
+  assert.equal((await worker.fetch(new Request(url + modelPath + 'transformers.min.js', { method: 'POST' }), env)).status, 405);
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
+test('the model route returns an uncached error for an upstream error page', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('<html>Unavailable</html>', {
+    headers: { 'Content-Type': 'text/html' },
+  }));
+  const reply = await worker.fetch(new Request(url + modelPath + 'transformers.min.js'), env);
+  assert.equal(reply.status, 502);
+  assert.equal(reply.headers.get('Cache-Control'), 'no-store');
+});

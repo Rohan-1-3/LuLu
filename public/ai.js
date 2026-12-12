@@ -11,7 +11,7 @@ export function runModel(task, input, onStatus = () => {}, signal) {
   if (signal?.aborted) return Promise.reject(signal.reason);
   if (active) return Promise.reject(new Error('Another on-device model is running. Try again shortly.'));
   if (!worker) {
-    worker = new Worker(new URL('./ai.worker.js', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./ai.worker.js?v=2', import.meta.url), { type: 'module' });
     worker.onerror = () => stop(new Error('Couldn’t start the on-device model.'));
     worker.onmessageerror = () => stop(new Error('Couldn’t read the model result.'));
     worker.onmessage = ({ data }) => {

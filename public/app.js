@@ -287,7 +287,7 @@ function openForm(ed, initialPlace = '') {
       notes.value = [notes.value.trim(), transcript].filter(Boolean).join('\n').slice(0, 10000);
       voiceNote.textContent = 'Heard “' + transcript + '”. Review the suggested details.';
     } catch (error) {
-      if (!signal.aborted) voiceNote.textContent = started ? 'Couldn’t transcribe this recording. Check your connection and try again.' : 'Couldn’t open the microphone. Check your browser permissions.';
+      if (!signal.aborted) voiceNote.textContent = started ? (error.message || 'Couldn’t transcribe this recording.') : 'Couldn’t open the microphone. Check your browser permissions.';
     } finally {
       recording = null;
       voiceBtn.disabled = false;
