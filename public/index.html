@@ -14,9 +14,9 @@
 <body>
 <div class="wrap">
   <header><h1>🍜 LuLu</h1><button class="chip" id="who"></button></header>
-  <div class="tabs"><button class="tab on" data-t="journal">Journal</button><button class="tab" data-t="stats">Stats</button></div>
-  <div id="ctl" class="ctl"><input type="text" id="q" placeholder="Search dish, place or notes" maxlength="60"><div id="chips"></div></div>
-  <div id="view"></div>
+  <nav class="tabs" aria-label="Journal views"><button class="tab on" data-t="journal" aria-pressed="true">Journal</button><button class="tab" data-t="wishlist" aria-pressed="false">Wishlist</button><button class="tab" data-t="map" aria-pressed="false">Map</button><button class="tab" data-t="stats" aria-pressed="false">Stats</button></nav>
+  <div id="ctl" class="ctl"><input type="search" id="q" aria-label="Search dish, place or notes" placeholder="Search dish, place or notes" maxlength="60"><div id="chips"></div></div>
+  <main id="view"></main>
 </div>
 <button class="fab" id="fab">＋ Log a meal</button>
 <div id="sheet"></div>

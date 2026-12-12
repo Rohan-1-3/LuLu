@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "lulu",
+  "compatibility_date": "2026-12-12",
+  "main": "./cloudflare/worker.js",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "ratelimits": [
+    { "name": "PLACES_LIMIT", "namespace_id": "1941071", "simple": { "limit": 6, "period": 60 } }
+  ]
+}
