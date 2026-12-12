@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LuLu · Food Journal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#E4572E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header><h1>🍜 LuLu</h1><button class="chip" id="who"></button></header>
+  <div class="tabs"><button class="tab on" data-t="journal">Journal</button><button class="tab" data-t="stats">Stats</button></div>
+  <div id="ctl" class="ctl"><input type="text" id="q" placeholder="Search dish, place or notes" maxlength="60"><div id="chips"></div></div>
+  <div id="view"></div>
+</div>
+<button class="fab" id="fab">＋ Log a meal</button>
+<div id="sheet"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
