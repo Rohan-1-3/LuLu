@@ -21,7 +21,9 @@ const MODELS = {
 };
 let engine, currentTask, pipeline;
 
-self.onmessage = async ({ data: { id, task, input } }) => {
+const SILENCE = new Float32Array(16000); // One second at 16 kHz, used to compile the model before the first real job.
+
+async function handle({ id, task, input, warm }) {
   const status = (text) => postMessage({ id, type: 'status', text });
   let failure = 'The model runtime couldn’t start on this browser. Reload LuLu and try again.';
   try {
@@ -46,7 +48,9 @@ self.onmessage = async ({ data: { id, task, input } }) => {
         },
       });
       currentTask = task;
+      if (task === 'voice') await engine(SILENCE);
     }
+    if (warm) { postMessage({ id, type: 'done', result: null }); return; }
     failure = task === 'voice' ? 'Couldn’t transcribe this audio. Try a shorter recording.' : 'Couldn’t analyze this image. Try another photo.';
     status(task === 'voice' ? 'Transcribing…' : 'Checking the photo…');
     const result = task === 'voice'
@@ -59,4 +63,8 @@ self.onmessage = async ({ data: { id, task, input } }) => {
     console.warn('LuLu model:', error);
     postMessage({ id, type: 'error', message: failure });
   }
-};
+}
+
+// Run one job at a time. A warm-up and a recording that arrive together share the same loaded model.
+let queue = Promise.resolve();
+self.onmessage = ({ data }) => { queue = queue.then(() => handle(data)); };

@@ -1,9 +1,9 @@
-const VERSION = 'lulu-shell-v4';
+const VERSION = 'lulu-shell-v5';
 const RUNTIME = 'lulu-runtime-v1';
 const OCR = 'lulu-ocr-v1';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'journal.js', 'db.js', 'places.js',
-  'ai.js', 'ai.worker.js?v=2', 'ocr.js', 'receipt.js', 'voice.js', 'speech.js',
+  'ai.js', 'ai.worker.js?v=3', 'ocr.js', 'receipt.js', 'voice.js', 'speech.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'manifest.webmanifest', 'privacy.html', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-180.png',
 ];
 const TESSERACT = [

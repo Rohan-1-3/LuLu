@@ -231,6 +231,8 @@ async function importJson(file) {
 function openForm(ed, initialPlace = '') {
   if (!me) return settings(true);
   const controller = new AbortController(), { signal } = controller;
+  // Once voice has worked on this phone, its model is cached, so get it ready while the form is open.
+  if (ls.get('voiceReady')) import('./ai.js').then(({ warm }) => warm('voice')).catch(() => {});
   const f = {
     type: ed?.type || 'Dining out', meal: ed?.meal || 'Dinner', stars: ed?.ratings?.find((r) => r.n === me)?.s || 0,
     again: ed?.again || '', photo: ed?.photo || '', receipt: ed?.receipt || '',
@@ -262,6 +264,8 @@ function openForm(ed, initialPlace = '') {
     let started = false;
     try {
       const { startRecording, transcribe } = await import('./voice.js');
+      // Load the model while you speak instead of after you tap Stop.
+      import('./ai.js').then(({ warm }) => warm('voice')).catch(() => {});
       recording = await startRecording(signal);
       started = true;
       voiceBtn.disabled = false;
@@ -277,6 +281,10 @@ function openForm(ed, initialPlace = '') {
         import('./speech.js'), transcribe(blob, (text) => { voiceNote.textContent = text; }, signal),
       ]);
       signal.throwIfAborted();
+      if (!ls.get('voiceReady')) {
+        ls.set('voiceReady', '1');
+        navigator.storage?.persist?.().catch(() => {}); // Ask the browser to keep the cached model.
+      }
       if (!transcript) { voiceNote.textContent = 'No speech detected. Try again or type the details.'; return; }
       const parsed = parseSpoken(transcript);
       if (parsed.dish && !dish.value.trim()) dish.value = parsed.dish.slice(0, 80);
