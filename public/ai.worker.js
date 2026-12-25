@@ -21,6 +21,10 @@ const MODELS = {
 };
 let engine, currentTask, pipeline;
 
+async function gpuAvailable() {
+  try { return Boolean(await navigator.gpu?.requestAdapter()); } catch { return false; }
+}
+
 const SILENCE = new Float32Array(16000); // One second at 16 kHz, used to compile the model before the first real job.
 
 async function handle({ id, task, input, warm }) {
@@ -39,14 +43,21 @@ async function handle({ id, task, input, warm }) {
       currentTask = null;
       status('Loading the model. The first use needs internet…');
       const [pipelineTask, model, revision] = MODELS[task];
-      engine = await pipeline(pipelineTask, model, {
-        revision, dtype: 'q8', device: 'wasm',
+      const options = (device) => ({
+        revision, dtype: 'q8', device,
         progress_callback(progress) {
           if (progress.status === 'progress' && progress.total >= 100000) {
             status('Downloading ' + progress.file + ' · ' + Math.round(progress.progress) + '%');
           }
         },
       });
+      // Use the GPU where the browser offers one, and fall back to WebAssembly.
+      engine = await gpuAvailable()
+        ? await pipeline(pipelineTask, model, options('webgpu')).catch((error) => {
+          console.warn('LuLu model: WebGPU failed, using WebAssembly.', error);
+          return pipeline(pipelineTask, model, options('wasm'));
+        })
+        : await pipeline(pipelineTask, model, options('wasm'));
       currentTask = task;
       if (task === 'voice') await engine(SILENCE);
     }
