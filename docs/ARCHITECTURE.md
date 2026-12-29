@@ -1,25 +1,27 @@
 # LuLu architecture
 
-Plain HTML, CSS and JavaScript modules. Wrangler is needed for Cloudflare development and deployment. The frontend requires no build step.
+Plain HTML, CSS and JavaScript modules, with no build step.
 
 | File | Role |
 |---|---|
-| `public/app.js`, `index.html`, `styles.css` | Journal and forms, capture flow, wishlist, map view, settings and stats |
-| `public/db.js`, `journal.js` | IndexedDB stores, atomic backup imports, labels, merge and spending calculations |
-| `public/ocr.js`, `receipt.js` | Tesseract worker orchestration, receipt parsing |
-| `public/voice.js`, `speech.js` | Microphone recording, audio decoding and resampling, spoken field parsing |
-| `public/ai.js`, `ai.worker.js` | Shared worker for Whisper Tiny English and CLIP, on-device WASM inference |
-| `public/places.js` | Geolocation, nearby request, and Leaflet view of user-owned pins |
-| `public/sw.js`, `manifest.webmanifest` | PWA installation and caching |
-| `cloudflare/worker.js`, `wrangler.jsonc` | Static assets plus restricted optional Places API |
-| `tests/core.test.js` | Receipt and speech parsing, pin and bill calculations, merge, and Worker routes |
+| `public/index.html`, `styles.css`, `app.js` | The screens: home, listening, form and backup |
+| `public/speech.js` | Turns a transcript into fields. Model 2 can replace it by returning the same shape |
+| `public/places.js`, `places.json` | Matches spoken places and makes map links |
+| `public/journal.js` | Old ratings, required fields and reading backups |
+| `public/voice.js`, `silence.js` | Recording, loudness and stopping when you do |
+| `public/ai.js`, `ai.worker.js` | Runs Whisper Tiny English in a worker |
+| `public/draw.js` | The stitched voice pattern and the pour |
+| `public/db.js` | IndexedDB |
+| `public/sw.js` | Offline support |
+| `cloudflare/worker.js`, `models.js` | Serves the site and passes on pinned model files |
+| `tools/places.mjs` | Rebuilds the place list from OpenStreetMap |
 
-The form makes new entries or updates existing entries in IndexedDB. Schema version two adds a separate wishlist store and keeps the old entries store. Backup version two combines both stores and accepts legacy meal arrays when importing. Imports validate input and commit in one database transaction. Conflicts use the latest entry data and merge per-person ratings using their edit times when available.
+**A meal** is stored in the `entries` store of the `lulu` database, version 2, as `{ id, dish, place, price, date, rating, notes, photo, receipt, heard, osm, lat, lng, placeId, createdAt, updatedAt }`. `heard` is the raw transcript, kept as a future training example. Older meals also hold details LuLu no longer shows, such as `ratings`, `type` and `paidBy`. Editing a meal keeps them. The `wishlist` store is no longer shown but is included in backups.
 
-Camera and file inputs share one image pipeline. It resizes photos before storing them as JPEG data URLs. Tesseract uses one serialized OCR worker, with local files for English and WebAssembly. Results fill empty place and price inputs. On new meals OCR fills the default date unless you have edited it.
+**Listening.** The recorder and a loudness meter share the microphone. The meter draws the stitching and decides when speech has ended, using the room's own noise as its baseline. If no speech was heard, nothing is transcribed, because Whisper can invent words from silence. Leaving the screen by any route ends the recording and releases the microphone.
 
-Voice capture stops after 45 seconds or when you tap Stop. Closing the form releases an active microphone or cancels the on-device inference. The main thread decodes and converts audio to 16 kHz mono because browser audio APIs run on the page. The Float32 buffer is transferred to the Web Worker where the speech model executes. Speech and photo classification each have their own worker, so a dish suggestion doesn't unload the speech model. The speech model starts loading when you tap Say it, and when the form opens once voice has worked on that device. Cancelling a job drops its result but keeps the worker and its loaded model. Each worker runs one job at a time and reports progress in the form.
+**Speech model.** Audio is decoded and resampled to 16 kHz mono on the page, then handed to the worker. The model loads while you talk. It runs on the CPU through WebAssembly. WebGPU was tested on 2026-12-29 on a desktop NVIDIA GPU: with these 8-bit weights it took about a minute and returned gibberish, against 1.4 seconds and correct text on the CPU.
 
-The service worker precaches the app and OCR assets. It uses network-first for the app shell and cache-first for pinned OCR and inference runtime assets. Transformers.js manages its own model cache. The Cloudflare Worker streams the pinned model and runtime files from fixed public sources so the browser can download them from LuLu’s origin. The service worker caches runtime files. Transformers.js caches model weights separately. The service worker leaves other API calls and OpenStreetMap tiles to the network. Keeping the same web origin preserves IndexedDB across updates.
+**Places.** A spoken name is compared with logged places, then the bundled list, allowing about one wrong letter in five. If several branches share a name, LuLu links to a Google Maps search instead of guessing.
 
-Google Places uses a Cloudflare Worker secret and an access code from Settings. The Worker checks the request origin, validates the bounded request body, rate-limits by IP, sends approximate coordinates, and retrieves IDs, display names and required attributions. Nearby results are transient. Regular views read stored meal fields and the user’s own pins without contacting Google Places.
+**Offline.** The service worker refreshes the app's own files from the network and falls back to its copies. Runtime files are kept once downloaded, and Transformers.js keeps the model weights.

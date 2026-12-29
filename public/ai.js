@@ -1,4 +1,4 @@
-// Each model gets its own worker, so a dish suggestion no longer evicts the voice model.
+// Each model gets its own worker, so they never push each other out of memory.
 // Workers stay alive when a job is cancelled. They are only replaced after a crash or a timeout.
 const workers = new Map();
 let nextId = 0;
@@ -6,7 +6,7 @@ let nextId = 0;
 function workerFor(task) {
   let slot = workers.get(task);
   if (slot) return slot;
-  const worker = new Worker(new URL('./ai.worker.js?v=3', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('./ai.worker.js?v=4', import.meta.url), { type: 'module' });
   slot = { worker, active: null, warming: null, pending: new Map() };
   const fail = (error) => {
     worker.terminate();
@@ -18,10 +18,11 @@ function workerFor(task) {
   worker.onerror = () => fail(new Error('Couldn’t start the on-device model.'));
   worker.onmessageerror = () => fail(new Error('Couldn’t read the model result.'));
   worker.onmessage = ({ data }) => {
+    // A recording may be waiting for the download that the warm-up started, so everyone hears the progress.
+    if (data.type === 'status') { for (const waiting of slot.pending.values()) waiting.onStatus(data.text); return; }
     const job = slot.pending.get(data.id);
     if (!job) return;
-    if (data.type === 'status') job.onStatus(data.text);
-    else if (data.type === 'error') job.finish(new Error(data.message));
+    if (data.type === 'error') job.finish(new Error(data.message));
     else job.finish(null, data.result);
   };
   workers.set(task, slot);

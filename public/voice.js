@@ -1,20 +1,43 @@
 import { runModel } from './ai.js';
+import { silenceWatcher } from './silence.js';
 
-export async function startRecording(signal, maxMs = 45000) {
+const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
+
+// Call this straight from a tap, so phones allow the loudness meter to run.
+export async function startRecording(signal, { onLevel = () => {}, maxMs = 45000 } = {}) {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('Recording is unavailable.');
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  const release = () => stream.getTracks().forEach((track) => track.stop());
-  if (signal.aborted) { release(); throw signal.reason; }
+  const context = new Audio();
+  let stream, timer, meter;
+  const release = () => {
+    clearTimeout(timer);
+    clearInterval(meter);
+    stream?.getTracks().forEach((track) => track.stop());
+    if (context.state !== 'closed') context.close().catch(() => {});
+  };
   try {
-    const recorder = new MediaRecorder(stream), chunks = [];
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    signal.throwIfAborted();
+    const recorder = new MediaRecorder(stream), chunks = [], watcher = silenceWatcher();
     const stop = () => { if (recorder.state !== 'inactive') recorder.stop(); };
-    let timer;
+    let metered = false;
     const finished = new Promise((resolve, reject) => {
-      const cleanup = () => { clearTimeout(timer); signal.removeEventListener('abort', stop); release(); };
+      const cleanup = () => { signal.removeEventListener('abort', stop); release(); };
       recorder.ondataavailable = ({ data }) => { if (data.size) chunks.push(data); };
-      recorder.onstop = () => { cleanup(); resolve(new Blob(chunks, { type: recorder.mimeType })); };
+      // Without a working meter nobody knows whether there was speech, so the recording counts.
+      recorder.onstop = () => { cleanup(); resolve({ blob: new Blob(chunks, { type: recorder.mimeType }), heard: watcher.heard || !metered }); };
       recorder.onerror = (event) => { cleanup(); reject(event.error); };
     });
+    const analyser = context.createAnalyser(), wave = new Float32Array(1024);
+    analyser.fftSize = 1024;
+    context.createMediaStreamSource(stream).connect(analyser);
+    context.resume().catch(() => {});
+    meter = setInterval(() => {
+      analyser.getFloatTimeDomainData(wave);
+      const level = Math.sqrt(wave.reduce((sum, value) => sum + value * value, 0) / wave.length);
+      if (level > 0) metered = true;
+      onLevel(level);
+      if (metered && watcher.hear(level, performance.now())) stop();
+    }, 50);
     recorder.start();
     signal.addEventListener('abort', stop, { once: true });
     timer = setTimeout(stop, maxMs);
@@ -24,7 +47,6 @@ export async function startRecording(signal, maxMs = 45000) {
 
 export async function transcribe(blob, onStatus, signal) {
   if (!blob.size) return '';
-  const Audio = window.AudioContext || window.webkitAudioContext;
   const OfflineAudio = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const context = new Audio();
   let audio;

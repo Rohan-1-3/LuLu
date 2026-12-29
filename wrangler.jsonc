@@ -7,8 +7,5 @@
     "directory": "./public",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
-  },
-  "ratelimits": [
-    { "name": "PLACES_LIMIT", "namespace_id": "1941071", "simple": { "limit": 6, "period": 60 } }
-  ]
+  }
 }

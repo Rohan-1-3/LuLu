@@ -1,47 +1,36 @@
-const VERSION = 'lulu-shell-v5';
-const RUNTIME = 'lulu-runtime-v1';
-const OCR = 'lulu-ocr-v1';
+const VERSION = 'lulu-shell-v6';
+const RUNTIME = 'lulu-runtime-v2';
 const SHELL = [
-  './', 'index.html', 'styles.css', 'app.js', 'journal.js', 'db.js', 'places.js',
-  'ai.js', 'ai.worker.js?v=3', 'ocr.js', 'receipt.js', 'voice.js', 'speech.js',
-  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'manifest.webmanifest', 'privacy.html', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-180.png',
-];
-const TESSERACT = [
-  'tesseract.min.js', 'worker.min.js', 'lang/eng.traineddata.gz',
-  ...['lstm', 'simd-lstm', 'relaxedsimd-lstm'].map((name) => 'core/tesseract-core-' + name + '.wasm.js'),
+  './', 'index.html', 'styles.css', 'app.js', 'journal.js', 'db.js', 'places.js', 'places.json', 'speech.js', 'silence.js', 'voice.js', 'draw.js',
+  'ai.js', 'ai.worker.js?v=4', 'fonts/anek-latin.woff2', 'manifest.webmanifest', 'privacy.html', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-180.png',
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil((async () => {
-    await (await caches.open(VERSION)).addAll(SHELL);
-    const ocr = await caches.open(OCR);
-    const missing = [];
-    for (const file of TESSERACT) {
-      const url = './vendor/tesseract/' + file;
-      if (!await ocr.match(url)) missing.push(url);
-    }
-    await ocr.addAll(missing).catch(() => {}); // The journal still installs on a slow connection.
-    await self.skipWaiting();
-  })());
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
-  const keep = [VERSION, RUNTIME, OCR];
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys
-    .filter((key) => key.startsWith('lulu-') && !keep.includes(key) && /^lulu-(v\d|shell-)/.test(key))
-    .map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) if (key.startsWith('lulu-') && key !== VERSION && key !== RUNTIME) await caches.delete(key);
+    // The dish model is gone, so free the space its files took. The speech model stays.
+    if (await caches.has('transformers-cache')) {
+      const models = await caches.open('transformers-cache');
+      for (const request of await models.keys()) if (request.url.includes('clip-vit')) await models.delete(request);
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   const local = url.origin === location.origin;
-  const modelRuntime = local && url.pathname.startsWith('/api/models/v1/') &&
+  const modelRuntime = local && url.pathname.startsWith('/api/models/v2/') &&
     /\.(?:js|mjs|wasm)$/.test(url.pathname);
   if (request.method !== 'GET' || request.headers.has('range') ||
-      (!local && url.hostname !== 'cdn.jsdelivr.net' && url.hostname !== 'unpkg.com') ||
+      (!local && url.hostname !== 'cdn.jsdelivr.net') ||
       (local && url.pathname.startsWith('/api/') && !modelRuntime)) return;
-  const cacheName = !local || modelRuntime ? RUNTIME : url.pathname.includes('/vendor/tesseract/') ? OCR : VERSION;
+  const cacheName = !local || modelRuntime ? RUNTIME : VERSION;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     const cached = await cache.match(request);

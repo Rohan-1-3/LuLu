@@ -1,75 +1,54 @@
 const HOSTED = new URL('/api/models/v1/', self.location.origin).href;
+// Browsers keep the engine files for a year. Those saved from v1 lack a header that threads need, so the engine moved to v2.
+const ENGINE = new URL('/api/models/v2/', self.location.origin).href;
 const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/';
 const LIBRARY = 'transformers.min.js';
 
 async function loadRuntime() {
   // The localhost static-server option has no Worker routes.
   const origin = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname)
-    ? await fetch(HOSTED + LIBRARY, { method: 'HEAD' }).then((response) => response.ok ? HOSTED : CDN, () => CDN)
-    : HOSTED;
+    ? await fetch(ENGINE + LIBRARY, { method: 'HEAD' }).then((response) => response.ok ? ENGINE : CDN, () => CDN)
+    : ENGINE;
   const { pipeline, env } = await import(origin + LIBRARY);
   env.allowLocalModels = false;
   env.useBrowserCache = typeof caches !== 'undefined';
-  if (origin === HOSTED) env.remoteHost = HOSTED;
+  if (origin === ENGINE) env.remoteHost = HOSTED;
   env.backends.onnx.wasm.wasmPaths = origin;
   env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
   return pipeline;
 }
 const MODELS = {
   voice: ['automatic-speech-recognition', 'Xenova/whisper-tiny.en', '79fb389fc764e7c395bd330e9531d9d32ada7049'],
-  dish: ['zero-shot-image-classification', 'Xenova/clip-vit-base-patch32', '6b7c523703ae26e39be4b03774966f8571c7f523'],
 };
-let engine, currentTask, pipeline;
+let engine, pipeline;
 
-async function gpuAvailable() {
-  try { return Boolean(await navigator.gpu?.requestAdapter()); } catch { return false; }
-}
-
+// The model host does not always report sizes, so download progress uses the known size of both weight files.
+const WEIGHTS = 10124913 + 30727382;
 const SILENCE = new Float32Array(16000); // One second at 16 kHz, used to compile the model before the first real job.
 
 async function handle({ id, task, input, warm }) {
-  const status = (text) => postMessage({ id, type: 'status', text });
-  let failure = 'The model runtime couldn’t start on this browser. Reload LuLu and try again.';
+  let failure = 'The speech model couldn’t start in this browser.';
   try {
-    if (!pipeline) {
-      status('Starting the on-device model…');
-      pipeline = await loadRuntime();
-    }
-    failure = 'The model couldn’t finish loading. Try again in a moment.';
-
-    if (currentTask !== task) {
-      if (engine) await engine.dispose();
-      engine = null;
-      currentTask = null;
-      status('Loading the model. The first use needs internet…');
-      const [pipelineTask, model, revision] = MODELS[task];
-      const options = (device) => ({
-        revision, dtype: 'q8', device,
-        progress_callback(progress) {
-          if (progress.status === 'progress' && progress.total >= 100000) {
-            status('Downloading ' + progress.file + ' · ' + Math.round(progress.progress) + '%');
-          }
+    pipeline ||= await loadRuntime();
+    failure = 'The speech model couldn’t finish loading.';
+    if (!engine) {
+      const [pipelineTask, model, revision] = MODELS[task], received = {};
+      engine = await pipeline(pipelineTask, model, {
+        // Stay on WebAssembly. With these 8-bit weights WebGPU takes a minute and returns gibberish.
+        revision, dtype: 'q8', device: 'wasm',
+        progress_callback({ status, file, loaded }) {
+          if (status !== 'progress' || !file.endsWith('.onnx')) return;
+          received[file] = loaded;
+          const percent = Math.floor(Object.values(received).reduce((sum, bytes) => sum + bytes, 0) / WEIGHTS * 100);
+          postMessage({ id, type: 'status', text: percent < 100 ? 'Getting the speech model, first time only… ' + percent + '%' : 'Writing it down…' });
         },
       });
-      // Use the GPU where the browser offers one, and fall back to WebAssembly.
-      engine = await gpuAvailable()
-        ? await pipeline(pipelineTask, model, options('webgpu')).catch((error) => {
-          console.warn('LuLu model: WebGPU failed, using WebAssembly.', error);
-          return pipeline(pipelineTask, model, options('wasm'));
-        })
-        : await pipeline(pipelineTask, model, options('wasm'));
-      currentTask = task;
-      if (task === 'voice') await engine(SILENCE);
+      await engine(SILENCE);
     }
     if (warm) { postMessage({ id, type: 'done', result: null }); return; }
-    failure = task === 'voice' ? 'Couldn’t transcribe this audio. Try a shorter recording.' : 'Couldn’t analyze this image. Try another photo.';
-    status(task === 'voice' ? 'Transcribing…' : 'Checking the photo…');
-    const result = task === 'voice'
-      ? (await engine(input, { chunk_length_s: 25, stride_length_s: 4 })).text.trim()
-      : (await engine(input.photo, input.labels, {
-        hypothesis_template: 'a photo of {} food',
-      })).slice(0, 3).map(({ label }) => label);
-    postMessage({ id, type: 'done', result });
+    failure = 'Couldn’t transcribe this audio.';
+    const { text } = await engine(input, { chunk_length_s: 25, stride_length_s: 4 });
+    postMessage({ id, type: 'done', result: text.trim() });
   } catch (error) {
     console.warn('LuLu model:', error);
     postMessage({ id, type: 'error', message: failure });

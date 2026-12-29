@@ -2,18 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LuLu · Privacy and terms</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LuLu · Privacy</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<main class="wrap">
+<main class="page">
   <p><a href="./">Back to LuLu</a></p>
-  <h1>Privacy and terms</h1>
-  <p>Your meals, receipts, photos, recordings and pins are processed on your device. LuLu stores journal data in this browser. If you export a copy, it can contain those details and should be shared only with someone you trust. Clearing this browser’s site data removes your local journal.</p>
-  <p>Voice and dish suggestions download public models and runtime files through LuLu’s Cloudflare Worker. The Worker retrieves these files from Hugging Face and jsDelivr. Audio and photos stay on your device.</p>
-  <p>If you choose Nearby suggestions, the app sends your approximate location to Google through Cloudflare. Nearby results come from Google Maps. Viewing the map of your own pins requests visible map tiles from OpenStreetMap. Opening an external maps link shares its destination with the provider.</p>
-  <p>Suggestions and receipt totals can be inaccurate. Review them before saving. Use of nearby search is subject to the <a href="https://maps.google.com/help/terms_maps/">Google Maps terms</a> and the <a href="https://policies.google.com/privacy">Google privacy policy</a>.</p>
+  <h1>Privacy</h1>
+  <p>Your meals, pictures and transcripts are stored in this browser on your phone. Speech is turned into text on the phone, and the recording is then discarded. LuLu has no accounts and never asks for your location.</p>
+  <p>LuLu keeps the text of what you said with each meal, so it can learn to understand you better later. That text also stays on your phone and in your backups.</p>
+  <p>A backup file contains all your meals and pictures. Share it only with someone you trust. Clearing this site’s data in your browser deletes your meals, so save a backup first.</p>
+  <p>The speech model is downloaded through LuLu’s Cloudflare server, which fetches it from Hugging Face and jsDelivr. Nothing you say or log is sent with that request.</p>
+  <p>Opening a map link takes you to OpenStreetMap or Google Maps and tells that site which place you chose. Place names and positions are © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
 </main>
 </body>
 </html>

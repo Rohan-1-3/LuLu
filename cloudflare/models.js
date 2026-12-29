@@ -1,4 +1,4 @@
-const ROOT = '/api/models/v1/';
+const ROOT = /^\/api\/models\/v[12]\//;
 const TRANSFORMERS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/';
 const RUNTIME_FILES = new Set([
   'transformers.min.js',
@@ -11,15 +11,11 @@ const MODELS = {
     revision: '79fb389fc764e7c395bd330e9531d9d32ada7049',
     files: new Set(['generation_config.json', 'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx']),
   },
-  'clip-vit-base-patch32': {
-    revision: '6b7c523703ae26e39be4b03774966f8571c7f523',
-    files: new Set(['onnx/model_quantized.onnx']),
-  },
 };
 
 function assetURL(path) {
-  if (!path.startsWith(ROOT)) return null;
-  const relative = path.slice(ROOT.length);
+  if (!ROOT.test(path)) return null;
+  const relative = path.replace(ROOT, '');
   if (RUNTIME_FILES.has(relative)) return TRANSFORMERS + relative;
   const [owner, name, verb, revision, ...parts] = relative.split('/');
   const file = parts.join('/');
@@ -60,6 +56,8 @@ export async function modelAsset(request, path) {
       'Content-Type': contentTypes[extension],
       'Cache-Control': 'public, max-age=31536000, immutable',
       'X-Content-Type-Options': 'nosniff',
+      // The runtime starts its extra threads from this route. Without this header the browser blocks them and speech hangs.
+      'Cross-Origin-Embedder-Policy': 'require-corp',
     });
     const length = source.headers.get('Content-Length');
     if (length && !source.headers.has('Content-Encoding')) headers.set('Content-Length', length);

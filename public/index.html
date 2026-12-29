@@ -3,23 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LuLu · Food Journal</title>
+<title>LuLu</title>
+<meta name="description" content="Say what you ate and LuLu writes it down.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="theme-color" content="#E4572E">
+<meta name="theme-color" content="#f6f6f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0c0f" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="wrap">
-  <header><h1>🍜 LuLu</h1><button class="chip" id="who"></button></header>
-  <nav class="tabs" aria-label="Journal views"><button class="tab on" data-t="journal" aria-pressed="true">Journal</button><button class="tab" data-t="wishlist" aria-pressed="false">Wishlist</button><button class="tab" data-t="map" aria-pressed="false">Map</button><button class="tab" data-t="stats" aria-pressed="false">Stats</button></nav>
-  <div id="ctl" class="ctl"><input type="search" id="q" aria-label="Search dish, place or notes" placeholder="Search dish, place or notes" maxlength="60"><div id="chips"></div></div>
-  <main id="view"></main>
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12.200 2C8 2 5 4.800 5 8.500c0 4.700 5.200 6 5.600 13 .1.900 1 .9 1.300.1C13.600 15.600 19 13.500 19 8.500 19 4.800 16.300 2 12.200 2z"/><circle cx="12" cy="8.500" r="2.200"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.300"/></symbol>
+  <symbol id="bill" viewBox="0 0 24 24"><path d="M6 3.500h12V21l-3-2-3 2-3-2-3 2zM9.500 8.500h5M9.500 12.500h5"/></symbol>
+</svg>
+
+<main class="screen" id="home">
+  <div class="top">
+    <h1 class="brand" tabindex="-1"><svg viewBox="0 0 10 10" aria-hidden="true"><path fill="var(--red)" d="M0 0h2v8h4v2H0z"/><path fill="var(--gold)" d="M4 0h2v4h4v2H4z"/><path fill="var(--green)" d="M8 0h2v2H8zM8 8h2v2H8z"/></svg>LuLu</h1>
+    <button class="quiet" type="button" popovertarget="backup">Backup</button>
+  </div>
+  <p class="notice" id="notice" role="status"></p>
+  <div class="scroll" id="list"></div>
+  <button class="log" id="log" type="button"><svg class="icon" aria-hidden="true"><use href="#mic"/></svg>Log Meal</button>
+</main>
+
+<div class="menu" id="backup" popover>
+  <button class="quiet" type="button" id="save-backup" popovertarget="backup">Save a backup file</button>
+  <button class="quiet" type="button" id="restore" popovertarget="backup">Restore from a file</button>
+  <a class="quiet" href="privacy.html">Privacy</a>
+  <input type="file" id="file" accept=".json,application/json" hidden>
 </div>
-<button class="fab" id="fab">＋ Log a meal</button>
-<div id="sheet"></div>
+
+<section class="screen" id="listen" hidden aria-label="Listening">
+  <div class="top"><button class="quiet" type="button" data-back>Cancel</button><button class="quiet" type="button" id="type">Type instead</button></div>
+  <div class="ask"><h2 tabindex="-1">Tell me about it</h2>
+    <ul><li>What did you eat?</li><li>Where?</li><li>How much was it?</li><li>How good, out of 10?</li></ul></div>
+  <div class="voice"><canvas id="drawing" aria-hidden="true"></canvas></div>
+  <p class="hint" id="hint" role="status"></p>
+  <div class="dock"><button class="main" type="button" id="done">Done</button></div>
+</section>
+
+<form class="screen" id="form" hidden novalidate aria-labelledby="title">
+  <div class="top"><h2 tabindex="-1" id="title"></h2><button class="quiet" type="button" data-back>Cancel</button></div>
+  <div class="scroll">
+    <div class="problem" id="problem" role="alert" hidden><p></p><button class="quiet" type="button" id="again">Speak again</button></div>
+    <p class="heard" id="heard"></p>
+    <div class="fields">
+      <div class="f wide" data-k="dish"><label for="dish">What I ate</label><div class="box"><input id="dish" maxlength="80" autocomplete="off" enterkeyhint="next" aria-describedby="dish-err"></div><p class="err" id="dish-err"></p></div>
+      <div class="f wide" data-k="place"><label for="place">Where</label><div class="box"><input id="place" maxlength="80" autocomplete="off" enterkeyhint="next" aria-describedby="place-err"></div><p class="err" id="place-err"></p>
+        <p class="map" id="map"><a target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg><span></span></a> <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p></div>
+      <div class="f" data-k="price"><label for="price">Price</label><div class="box">Rs<input id="price" inputmode="decimal" maxlength="12" autocomplete="off" enterkeyhint="next" aria-describedby="price-err"></div><p class="err" id="price-err"></p></div>
+      <div class="f date" data-k="date"><label for="date">Date</label><div class="box"><span id="day" aria-hidden="true"></span><input id="date" type="date" aria-describedby="date-err"></div><p class="err" id="date-err"></p></div>
+      <div class="f wide" data-k="rating"><div class="label" id="rating-label">Rating out of 10</div><div class="box wheel"><div class="reel" id="rating" role="slider" tabindex="0" aria-labelledby="rating-label" aria-describedby="rating-err" aria-valuemin="0" aria-valuemax="10"></div></div><p class="err" id="rating-err"></p></div>
+      <div class="f wide" data-k="notes"><label for="notes">Notes</label><div class="box"><textarea id="notes" rows="2" maxlength="10000" aria-describedby="notes-err"></textarea></div><p class="err" id="notes-err"></p></div>
+      <div class="picture" data-k="photo" data-name="photo"><button class="add" type="button"><svg class="icon" aria-hidden="true"><use href="#cam"/></svg><span></span></button><input type="file" accept="image/*" hidden><img alt="Photo of the meal" hidden></div>
+      <div class="picture" data-k="receipt" data-name="receipt"><button class="add" type="button"><svg class="icon" aria-hidden="true"><use href="#bill"/></svg><span></span></button><input type="file" accept="image/*" hidden><img alt="Receipt" hidden></div>
+      <button class="quiet wide danger" type="button" id="remove">Delete meal</button>
+    </div>
+  </div>
+  <div class="dock"><button class="main" type="submit" id="save">Save meal</button></div>
+</form>
 <script type="module" src="app.js"></script>
 </body>
 </html>
