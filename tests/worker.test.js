@@ -12,7 +12,7 @@ test('pages come from the site and unknown or retired endpoints are refused', as
 });
 
 const modelPath = '/api/models/v1/';
-const whisper = 'Xenova/whisper-tiny.en/resolve/79fb389fc764e7c395bd330e9531d9d32ada7049/';
+const whisper = 'Xenova/whisper-base.en/resolve/95bf40a508535962c6483ead40270b2e32267508/';
 const weights = 'onnx/encoder_model_quantized.onnx';
 
 test('model delivery allows only pinned files and does not forward client data', async (t) => {

@@ -1,3 +1,5 @@
+import { sound } from './speech.js';
+
 const generic = /\b(?:restaurant|cafe|coffee|shop|bar|hotel|pvt|ltd)\b/g;
 const plain = (name) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ')
   .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').replace(/^ ?the /, '').trim();
@@ -31,13 +33,22 @@ function closest(heard, names) {
   return best.cost === Infinity || best.tied ? null : best.name;
 }
 
+// Speech models misspell names they don't know, but keep the sound. Short sounds fit too many names.
+function soundsLike(heard, names) {
+  const key = sound(core(plain(heard)));
+  if (key.length < 4) return null;
+  const found = names.filter((name) => sound(core(plain(name))) === key);
+  return new Set(found.map((name) => core(plain(name)))).size === 1 ? found[0] : null;
+}
+
 export function matchPlace(heard, logged, listed) {
-  const known = closest(heard, logged.map(({ place }) => place).filter(Boolean));
+  const mine = logged.map(({ place }) => place).filter(Boolean), all = listed.map(([place]) => place);
+  const known = closest(heard, mine) || soundsLike(heard, mine);
   if (known) {
     const { lat, lng, osm } = logged.find((meal) => meal.place === known && (meal.osm || meal.lat)) || {};
     return { name: known, ...(lat ? { lat, lng } : {}), ...(osm ? { osm } : {}) };
   }
-  const name = closest(heard, listed.map(([place]) => place));
+  const name = closest(heard, all) || soundsLike(heard, all);
   if (!name) return null;
   const branches = listed.filter(([place]) => core(plain(place)) === core(plain(name)));
   if (branches.length > 1) return { name }; // Which branch is unknown, so do not point at one.

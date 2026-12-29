@@ -20,7 +20,7 @@ Open the localhost URL shown by Wrangler. The microphone needs HTTPS or localhos
 
 ## Good to know
 
-- **First recording:** LuLu downloads its speech model, about 41 MB plus the engine that runs it. After that it works offline.
+- **First recording:** LuLu downloads its speech model, about 77 MB plus the engine that runs it. After that it works offline.
 - **English only** for now. Recording stops after a short silence, when you tap **Done**, or after 45 seconds.
 - **Where** is matched to places you logged before and to a bundled list of Kathmandu Valley places. The list © OpenStreetMap contributors, under the [ODbL](https://www.openstreetmap.org/copyright). Refresh it with `node tools/places.mjs`.
 - **Backup** saves one file with every meal and picture. Restoring never deletes a meal, and the newer copy wins. Older LuLu backups work too.

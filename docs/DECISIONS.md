@@ -45,7 +45,7 @@ Proposed in the design discussion and not objected to. Change them freely.
 
 **Goal:** the best transcript of short, accented English meal descriptions that still runs acceptably in a phone browser.
 
-**Today:** `Xenova/whisper-tiny.en`, 8-bit. A browser test with simulated microphone audio misheard some words. It has not been tested on a real phone or on the user's voice.
+**Today:** `Xenova/whisper-base.en`, 8-bit, since 2026-12-29. On 20 computer-spoken clips in a desktop browser it heard more place names right than Whisper Tiny, and took about 1.4 seconds a clip against 0.8. It has not been tested on a real phone or on the user's voice.
 
 Published 8-bit download sizes, encoder plus merged decoder, checked on Hugging Face on 2026-12-29:
 
@@ -64,7 +64,7 @@ Published 8-bit download sizes, encoder plus merged decoder, checked on Hugging 
 3. Can the model be steered towards local words such as momo, thukpa and sekuwa, or is it better to correct them afterwards?
 4. What is the largest acceptable first download? Not decided.
 
-**Starting point:** compare Whisper Base with Whisper Tiny first.
+**Next:** compare Whisper Base with Whisper Tiny on the user's voice. See `docs/MODEL-TEST.md`.
 
 ## Model 2: transcript to fields
 

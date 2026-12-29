@@ -27,6 +27,14 @@ test('unsure means no match', () => {
   for (const heard of ['Corner', 'Zzyzx', 'Java', '', 'Home']) assert.equal(matchPlace(heard, [], listed), null, heard);
 });
 
+test('a name that only sounds right is the last resort', () => {
+  const places = [...listed, ['Trisara', 27.75, 85.35, 'n6'], ['Bajeko Sekuwa', 27.76, 85.36, 'n7'], ['Newa Lahana', 27.77, 85.37, 'n8'], ['Niwa Lohani', 27.78, 85.38, 'n9']];
+  assert.equal(matchPlace('Trezorra', [], places).name, 'Trisara');
+  assert.equal(matchPlace('Bejko Sikiwo', [], places).name, 'Bajeko Sekuwa');
+  assert.equal(matchPlace('Trezorra', [{ place: 'Trisara', lat: 1, lng: 2 }], []).lat, 1);
+  assert.equal(matchPlace('Neewo Luhuno', [], places), null); // Two places sound like this.
+});
+
 test('names compare without accents, case or punctuation', () => {
   assert.equal(sameName('Fire & Ice', 'fire and ice'), true);
   assert.equal(sameName('Corner Café', 'Corner Cafe'), true);

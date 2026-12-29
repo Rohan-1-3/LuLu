@@ -7,8 +7,8 @@ const RUNTIME_FILES = new Set([
 ]);
 const MODEL_FILES = new Set(['config.json', 'preprocessor_config.json', 'tokenizer.json', 'tokenizer_config.json']);
 const MODELS = {
-  'whisper-tiny.en': {
-    revision: '79fb389fc764e7c395bd330e9531d9d32ada7049',
+  'whisper-base.en': {
+    revision: '95bf40a508535962c6483ead40270b2e32267508',
     files: new Set(['generation_config.json', 'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx']),
   },
 };

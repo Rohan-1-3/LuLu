@@ -68,3 +68,46 @@ test('rambling speech still lands in the right fields', () => {
   assert.deepEqual([sizzler.dish, sizzler.place, sizzler.price, sizzler.rating], ['Sizzler', 'Trisara', 1450, 9]);
   assert.equal(parseSpoken('I had buff momo, it was at Bota Momo.').place, 'Bota Momo');
 });
+
+test('a corrected number replaces the first one', () => {
+  const price = (text) => parseSpoken(text).price;
+  const burger = parseSpoken('I had a burger at Roadhouse Cafe for 400, no, 450. 7 out of 10.');
+  assert.deepEqual([burger.dish, burger.place, burger.price, burger.rating], ['Burger', 'Roadhouse Cafe', 450, 7]);
+  assert.equal(price('Momo for four hundred, no, four fifty.'), 450);
+  assert.equal(price('Momo, 400 rupees, sorry, I mean 450 rupees.'), 450);
+  assert.equal(parseSpoken('Momo, 7, no, 8 out of 10.').rating, 8);
+  assert.equal(price('Momo for 400, no chilli.'), 400);
+  assert.equal(price('Momo for 400, no, 2 people shared it.'), 400);
+  const both = parseSpoken('Momo, 8 out of 10. Sorry, 450 rupees.');
+  assert.deepEqual([both.rating, both.price], [8, 450]);
+});
+
+test('who ate is not part of the dish', () => {
+  for (const who of ['3 of us', 'The two of us', 'My wife and I', 'Me and Sita']) assert.equal(parseSpoken(who + ' had momo at Bota Momo.').dish, 'Momo', who);
+  const pizza = parseSpoken('My wife and I went to Trisara and had pizza for 900.');
+  assert.deepEqual([pizza.dish, pizza.place, pizza.price], ['Pizza', 'Trisara', 900]);
+});
+
+test('misheard local dishes are found by sound', () => {
+  const dish = (name) => parseSpoken('I had ' + name + ' at Bota Momo for 300.').dish;
+  // Whisper wrote these for dal bhat, laphing, jhol momo, chatamari, samay baji and chow mein.
+  for (const [heard, name] of [
+    ['Delbut', 'Dal bhat'], ['Dell but', 'Dal bhat'], ['laughing', 'Laphing'], ['Yol Momo', 'Jhol momo'], ['Chat Amari', 'Chatamari'],
+    ['Samé Beiji', 'Samay baji'], ['Chowmina', 'Chow mein'], ['buff Tuk-pa', 'Buff thukpa'], ['Delbut and a coke', 'Dal bhat and a coke'],
+  ]) assert.equal(dish(heard), name, heard);
+});
+
+test('ordinary dishes are left alone', () => {
+  for (const name of ['Burger', 'Pizza', 'Chicken wings', 'Coffee', 'Tea', 'Beer', 'Pasta', 'Fried rice', 'Fish and chips', 'Salad', 'Sushi', 'Steak', 'Tacos',
+    'Noodles', 'Soup', 'Sandwich', 'Pancakes', 'Croissant', 'Cappuccino', 'Falafel', 'Biryani', 'Butter chicken', 'Paneer tikka', 'Naan', 'Dosa', 'Ice cream',
+    'Cheesecake', 'Omelette', 'Spring rolls', 'Hot dog', 'Biscuit', 'Cocktail', 'Lassi', 'Kebab', 'Ramen', 'Pad thai', 'Chocolate cake', 'Chilli', 'Pork ribs',
+    'Garlic bread', 'Milkshake', 'Doughnut', 'Bagel', 'Curry', 'Shawarma', 'Lasagna', 'Risotto', 'Tuna', 'Dumplings', 'Waffles',
+    'Tequila', 'Hummus', 'Milk tea', 'Iced tea', 'Lemon soda', 'Mojito', 'Hot chocolate', 'Sake', 'Kimchi', 'Quesadilla', 'Ketchup', 'Spaghetti', 'Tofu', 'Duck', 'Shrimp', 'Mushroom soup', 'Mango lassi', 'Samosa', 'Pakora', 'Wine', 'Whisky', 'Chai']) {
+    assert.equal(parseSpoken('I had ' + name.toLowerCase() + ' at Bota Momo for 300.').dish, name);
+  }
+});
+
+test('stray full stops from the speech model do not split a rating', () => {
+  const momo = parseSpoken('3. Of us had Momo at Bota Momo for 900. 7. Out of 10.');
+  assert.deepEqual([momo.dish, momo.place, momo.price, momo.rating], ['Momo', 'Bota Momo', 900, 7]);
+});

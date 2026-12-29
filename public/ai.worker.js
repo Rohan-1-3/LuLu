@@ -18,12 +18,12 @@ async function loadRuntime() {
   return pipeline;
 }
 const MODELS = {
-  voice: ['automatic-speech-recognition', 'Xenova/whisper-tiny.en', '79fb389fc764e7c395bd330e9531d9d32ada7049'],
+  voice: ['automatic-speech-recognition', 'Xenova/whisper-base.en', '95bf40a508535962c6483ead40270b2e32267508'],
 };
 let engine, pipeline;
 
 // The model host does not always report sizes, so download progress uses the known size of both weight files.
-const WEIGHTS = 10124913 + 30727382;
+const WEIGHTS = 23200856 + 53707027;
 const SILENCE = new Float32Array(16000); // One second at 16 kHz, used to compile the model before the first real job.
 
 async function handle({ id, task, input, warm }) {

@@ -1,8 +1,8 @@
-const VERSION = 'lulu-shell-v6';
+const VERSION = 'lulu-shell-v7';
 const RUNTIME = 'lulu-runtime-v2';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'journal.js', 'db.js', 'places.js', 'places.json', 'speech.js', 'silence.js', 'voice.js', 'draw.js',
-  'ai.js', 'ai.worker.js?v=4', 'fonts/anek-latin.woff2', 'manifest.webmanifest', 'privacy.html', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-180.png',
+  'ai.js', 'ai.worker.js?v=5', 'fonts/anek-latin.woff2', 'manifest.webmanifest', 'privacy.html', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-180.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -12,10 +12,10 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) if (key.startsWith('lulu-') && key !== VERSION && key !== RUNTIME) await caches.delete(key);
-    // The dish model is gone, so free the space its files took. The speech model stays.
+    // Free the space taken by models LuLu no longer uses.
     if (await caches.has('transformers-cache')) {
       const models = await caches.open('transformers-cache');
-      for (const request of await models.keys()) if (request.url.includes('clip-vit')) await models.delete(request);
+      for (const request of await models.keys()) if (/clip-vit|whisper-tiny/.test(request.url)) await models.delete(request);
     }
     await self.clients.claim();
   })());

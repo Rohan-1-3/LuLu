@@ -9,7 +9,7 @@ Plain HTML, CSS and JavaScript modules, with no build step.
 | `public/places.js`, `places.json` | Matches spoken places and makes map links |
 | `public/journal.js` | Old ratings, required fields and reading backups |
 | `public/voice.js`, `silence.js` | Recording, loudness and stopping when you do |
-| `public/ai.js`, `ai.worker.js` | Runs Whisper Tiny English in a worker |
+| `public/ai.js`, `ai.worker.js` | Runs Whisper Base English in a worker |
 | `public/draw.js` | The stitched voice pattern and the pour |
 | `public/db.js` | IndexedDB |
 | `public/sw.js` | Offline support |

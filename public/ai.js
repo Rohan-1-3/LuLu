@@ -6,7 +6,7 @@ let nextId = 0;
 function workerFor(task) {
   let slot = workers.get(task);
   if (slot) return slot;
-  const worker = new Worker(new URL('./ai.worker.js?v=4', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('./ai.worker.js?v=5', import.meta.url), { type: 'module' });
   slot = { worker, active: null, warming: null, pending: new Map() };
   const fail = (error) => {
     worker.terminate();
