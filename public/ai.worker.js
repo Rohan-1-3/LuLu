@@ -40,7 +40,7 @@ async function handle({ id, task, input, warm }) {
           if (status !== 'progress' || !file.endsWith('.onnx')) return;
           received[file] = loaded;
           const percent = Math.floor(Object.values(received).reduce((sum, bytes) => sum + bytes, 0) / WEIGHTS * 100);
-          postMessage({ id, type: 'status', text: percent < 100 ? 'Getting the speech model, first time only… ' + percent + '%' : 'Writing it down…' });
+          postMessage({ id, type: 'status', percent, text: percent < 100 ? 'Getting the speech model, first time only… ' + percent + '%' : 'Getting the speech model ready…' });
         },
       });
       await engine(SILENCE);

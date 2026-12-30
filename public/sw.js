@@ -1,8 +1,8 @@
-const VERSION = 'lulu-shell-v7';
+const VERSION = 'lulu-shell-v8';
 const RUNTIME = 'lulu-runtime-v2';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'journal.js', 'db.js', 'places.js', 'places.json', 'speech.js', 'silence.js', 'voice.js', 'draw.js',
-  'ai.js', 'ai.worker.js?v=5', 'fonts/anek-latin.woff2', 'manifest.webmanifest', 'privacy.html', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-180.png',
+  'ai.js', 'ai.worker.js?v=6', 'fonts/anek-latin.woff2', 'manifest.webmanifest', 'privacy.html', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-180.png',
 ];
 
 self.addEventListener('install', (event) => {

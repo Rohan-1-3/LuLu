@@ -20,7 +20,7 @@ Plain HTML, CSS and JavaScript modules, with no build step.
 
 **Listening.** The recorder and a loudness meter share the microphone. The meter draws the stitching and decides when speech has ended, using the room's own noise as its baseline. If no speech was heard, nothing is transcribed, because Whisper can invent words from silence. Leaving the screen by any route ends the recording and releases the microphone.
 
-**Speech model.** Audio is decoded and resampled to 16 kHz mono on the page, then handed to the worker. The model loads while you talk. It runs on the CPU through WebAssembly. WebGPU was tested on 2026-12-29 on a desktop NVIDIA GPU: with these 8-bit weights it took about a minute and returned gibberish, against 1.4 seconds and correct text on the CPU.
+**Speech model.** Audio is decoded and resampled to 16 kHz mono on the page, then handed to the worker. The model loads behind a loading screen when LuLu opens, which you can skip. If that load fails or you skip it, it loads again while you talk. It runs on the CPU through WebAssembly. WebGPU was tested on 2026-12-29 on a desktop NVIDIA GPU: with these 8-bit weights it took about a minute and returned gibberish, against 1.4 seconds and correct text on the CPU.
 
 **Places.** A spoken name is compared with logged places, then the bundled list, allowing about one wrong letter in five. If several branches share a name, LuLu links to a Google Maps search instead of guessing.
 

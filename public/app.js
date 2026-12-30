@@ -136,7 +136,7 @@ async function listen() {
   hint.textContent = 'Listening. It stops when you do.';
   done.disabled = false;
   if (!still.matches) animate(() => stitch(canvas, levels));
-  warm('voice').catch(() => {}); // Load the model while you talk.
+  warm('voice').catch(() => {}); // Starts again here if the load on opening failed or was skipped.
   const places = loadPlaces();
   try {
     const { blob, heard } = await recording.finished;
@@ -145,7 +145,7 @@ async function listen() {
     if (!heard) { openForm(null, { problem: 'I didn’t hear anything.' }); return; }
     hint.textContent = 'Writing it down…';
     if (still.matches) { animate.now = null; pour(canvas, 2000); } else animate((ms) => pour(canvas, ms));
-    const text = await transcribe(blob, (status) => { if (!signal.aborted) hint.textContent = status; }, signal);
+    const text = await transcribe(blob, (status, percent) => { if (!signal.aborted) hint.textContent = percent >= 100 ? 'Writing it down…' : status; }, signal);
     const parsed = parseSpoken(text), place = parsed.place && matchPlace(parsed.place, meals, await places);
     if (signal.aborted) return;
     if (!parsed.notes) { openForm(null, { problem: 'I couldn’t make out any words.' }); return; }
@@ -334,6 +334,24 @@ async function load() {
   [meals, wishes] = await Promise.all([store.all(), store.all('wishlist')]);
   drawHome();
 }
+// LuLu opens on a loading screen while the speech model gets ready, so the first meal doesn't wait for it.
+function boot() {
+  const status = $('#boot-status'), bar = $('#boot-bar'), skip = $('#boot-skip');
+  let started = false;
+  const start = () => { if (started) return; started = true; if (!$('#boot').hidden) show('home'); };
+  skip.onclick = start;
+  warm('voice', (text, percent) => {
+    status.textContent = text;
+    if (percent != null) { bar.parentElement.classList.add('on'); bar.style.width = Math.min(percent, 100) + '%'; }
+  }).then(start, () => {
+    status.textContent = navigator.onLine
+      ? 'The speech model couldn’t load. You can still type meals, and LuLu tries again when you speak.'
+      : 'Connect to the internet once to get the speech model. You can still type meals.';
+    skip.textContent = 'Continue';
+    skip.focus();
+  });
+}
 if (history.state?.open) history.replaceState(null, '');
+boot();
 load().catch(() => { $('#notice').textContent = 'LuLu can’t open its storage in this browser. Private browsing may be the reason.'; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -6,8 +6,8 @@ let nextId = 0;
 function workerFor(task) {
   let slot = workers.get(task);
   if (slot) return slot;
-  const worker = new Worker(new URL('./ai.worker.js?v=5', import.meta.url), { type: 'module' });
-  slot = { worker, active: null, warming: null, pending: new Map() };
+  const worker = new Worker(new URL('./ai.worker.js?v=6', import.meta.url), { type: 'module' });
+  slot = { worker, active: null, warming: null, pending: new Map(), listeners: new Set() };
   const fail = (error) => {
     worker.terminate();
     if (workers.get(task) === slot) workers.delete(task);
@@ -19,7 +19,7 @@ function workerFor(task) {
   worker.onmessageerror = () => fail(new Error('Couldn’t read the model result.'));
   worker.onmessage = ({ data }) => {
     // A recording may be waiting for the download that the warm-up started, so everyone hears the progress.
-    if (data.type === 'status') { for (const waiting of slot.pending.values()) waiting.onStatus(data.text); return; }
+    if (data.type === 'status') { for (const waiting of slot.pending.values()) waiting.onStatus(data.text, data.percent); return; }
     const job = slot.pending.get(data.id);
     if (!job) return;
     if (data.type === 'error') job.finish(new Error(data.message));
@@ -52,13 +52,16 @@ function send(slot, message, transfer, onStatus) {
 }
 
 // Load a model ahead of time. Later calls reuse the same promise until the worker is replaced.
-export function warm(task) {
+// onStatus hears the download progress as (text, percent), even when another caller started the warm-up.
+export function warm(task, onStatus) {
   const slot = workerFor(task);
+  if (onStatus) slot.listeners.add(onStatus);
   if (!slot.warming) {
-    slot.warming = send(slot, { task, warm: true }, [], () => {}).promise
+    const tell = (text, percent) => { for (const listener of slot.listeners) listener(text, percent); };
+    slot.warming = send(slot, { task, warm: true }, [], tell).promise
       .catch((error) => { slot.warming = null; throw error; });
   }
-  return slot.warming;
+  return slot.warming.finally(() => slot.listeners.delete(onStatus));
 }
 
 export function runModel(task, input, onStatus = () => {}, signal) {
