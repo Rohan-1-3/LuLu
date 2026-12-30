@@ -334,7 +334,8 @@ async function load() {
   [meals, wishes] = await Promise.all([store.all(), store.all('wishlist')]);
   drawHome();
 }
-// LuLu opens on a loading screen while the speech model gets ready, so the first meal doesn't wait for it.
+// LuLu opens on a loading screen until the speech model is ready, so the first meal doesn't wait for it.
+// Continue only appears when loading fails, so typing meals still works offline.
 function boot() {
   const status = $('#boot-status'), bar = $('#boot-bar'), skip = $('#boot-skip');
   let started = false;
@@ -347,7 +348,7 @@ function boot() {
     status.textContent = navigator.onLine
       ? 'The speech model couldn’t load. You can still type meals, and LuLu tries again when you speak.'
       : 'Connect to the internet once to get the speech model. You can still type meals.';
-    skip.textContent = 'Continue';
+    skip.hidden = false;
     skip.focus();
   });
 }
